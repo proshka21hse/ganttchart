@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Диаграмма Ганта: Планы Trade-маркетинга на 2026</title>
+  <style>
+    :root {
+      --accent: #ff5a26;
+      --sub: #e6d3c2;
+      --grid-line: #e6d3c2;
+      --text-main: #111;
+      --text-sub: #7b5b44;
+      --bg: #fffaf5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #fff5ec, #ffffff);
+      color: var(--text-main);
+    }
+
+    .wrapper {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+      padding: 28px 28px 32px;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin: 10px 0 24px;
+      font-weight: 800;
+    }
+
+    .top-title small {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .tasks-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #f0e2d4;
+    }
+
+    .tasks-nav a {
+      font-size: 13px;
+      text-decoration: none;
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #ffd4c0;
+      background: #fff5ef;
+      transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tasks-nav a:hover {
+      background: #ffe0d3;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .gantt {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .gantt thead th {
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 2px solid #f0e2d4;
+      color: var(--text-sub);
+      font-size: 12px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 5;
+    }
+
+    .gantt thead th.month {
+      text-align: center;
+      min-width: 60px;
+    }
+
+    .gantt tbody tr.section-row > td {
+      padding-top: 14px;
+      border-top: 2px solid #f0e2d4;
+    }
+
+    .gantt tbody td {
+      padding: 4px 8px;
+      vertical-align: middle;
+    }
+
+    .gantt tbody td.code {
+      width: 42px;
+      font-weight: 700;
+      text-align: right;
+      white-space: nowrap;
+      color: #000;
+    }
+
+    .gantt tbody td.task-label {
+      font-weight: 700;
+      position: relative;
+      padding-left: 18px; /* место под стрелку */
+    }
+
+    /* стрелочка для раскрытия */
+    tbody tr.section-row td.task-label::before {
+      content: "▶";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      color: var(--text-sub);
+    }
+
+    tbody tr.section-row.expanded td.task-label::before {
+      content: "▼";
+    }
+
+    .gantt tbody td.subtask-label {
+      padding-left: 22px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    .timeline {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr); /* Янв–Сен */
+      gap: 3px;
+      height: 26px;
+      align-items: center;
+    }
+
+    /* вертикальные линии сетки */
+    .timeline::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        to right,
+        var(--grid-line) 1px,
+        transparent 1px
+      );
+      background-size: calc(100% / 9) 100%;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .bar {
+      position: relative;
+      border-radius: 999px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .bar-main {
+      height: 16px;
+      background: var(--accent);
+    }
+
+    .bar-sub {
+      height: 10px;
+      background: var(--sub);
+      opacity: 0.9;
+    }
+
+    tbody tr:hover {
+      background: #fff7f0;
+    }
+
+    tbody tr.section-row {
+      cursor: pointer;
+    }
+
+    tbody tr.section-row:hover td.task-label {
+      text-decoration: underline;
+    }
+
+    /* подзадачи по умолчанию скрыты */
+    tbody tr[data-parent] {
+      display: none;
+    }
+
+    @media (max-width: 960px) {
+      body { padding: 16px; }
+      .wrapper { padding: 18px 16px 22px; }
+      .gantt thead th.month { min-width: 46px; }
+      .timeline { height: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="top-title">
+      <small>Диаграмма Ганта: Планы Trade-маркетинга на 2026</small>
+      <h1>Операционная деятельность Trade-маркетинга YF (первое полугодие)</h1>
+    </div>
+
+    <!-- Навигация по основным блокам -->
+    <nav class="tasks-nav">
+      <a href="#task-1">1. Рассчитать объем трафика исходя из ВР</a>
+      <a href="#task-2">2. Автоматизация процессов управления</a>
+      <a href="#task-3">3. PI 1.0 WB vs OZOV vs ЯМ</a>
+      <a href="#task-4">4. Увеличение конверсии за счет улучшения CTR</a>
+      <a href="#task-5">5. Переход на SKU-управление</a>
+      <a href="#task-6">6. Увеличение трафика внешним маркетингом</a>
+    </nav>
+
+    <div class="hint">
+      Нажми на строку с номером 1–6 (стрелочка ▶), чтобы развернуть или свернуть подзадачи.
+    </div>
+
+    <table class="gantt">
+      <thead>
+        <tr>
+          <th style="width:42px;"></th>
+          <th></th>
+          <th class="month">Янв</th>
+          <th class="month">Фев</th>
+          <th class="month">Мар</th>
+          <th class="month">Апр</th>
+          <th class="month">Май</th>
+          <th class="month">Июнь</th>
+          <th class="month">Июль</th>
+          <th class="month">Авг</th>
+          <th class="month">Сен</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- 1. Рассчитать объем трафика исходя из ВР -->
+        <tr class="section-row" id="task-1" data-section="1">
+          <td class="code">1.</td>
+          <td class="task-label">Рассчитать объем трафика исходя из ВР</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Фев -->
+              <div class="bar bar-main" style="grid-column: 1 / 3;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="1">
+          <td class="code">1.1</td>
+          <td class="subtask-label">Расчеты трафика и бюджетов на каждый маркетплейс</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Фев -->
+              <div class="bar bar-sub" style="grid-column: 1 / 3;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="1">
+          <td class="code">1.2</td>
+          <td class="subtask-label">Расчет бенчмарков по конкурентам</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Фев -->
+              <div class="bar bar-sub" style="grid-column: 1 / 3;"></div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 2. Автоматизация процессов управления -->
+        <tr class="section-row" id="task-2" data-section="2">
+          <td class="code">2.</td>
+          <td class="task-label">Автоматизация процессов управления</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Мар -->
+              <div class="bar bar-main" style="grid-column: 1 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="2">
+          <td class="code">2.1</td>
+          <td class="subtask-label">Создание базы знаний всех маркетинговых инструментов МП</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Только Янв -->
+              <div class="bar bar-sub" style="grid-column: 1 / 2;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="2">
+          <td class="code">2.2</td>
+          <td class="subtask-label">Интеграция с промо-календарем</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Фев -->
+              <div class="bar bar-sub" style="grid-column: 1 / 3;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="2">
+          <td class="code">2.3</td>
+          <td class="subtask-label">Создание дашборда для управления рекламой на маркетплейсах</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Мар -->
+              <div class="bar bar-sub" style="grid-column: 2 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="2">
+          <td class="code">2.4</td>
+          <td class="subtask-label">Интеграция с API</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Мар -->
+              <div class="bar bar-sub" style="grid-column: 2 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 3. PI 1.0 WB vs OZOV vs ЯМ -->
+        <tr class="section-row" id="task-3" data-section="3">
+          <td class="code">3.</td>
+          <td class="task-label">PI 1.0 WB vs OZON vs ЯМ</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Май -->
+              <div class="bar bar-main" style="grid-column: 1 / 6;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="3">
+          <td class="code">3.1</td>
+          <td class="subtask-label">Получить от продуктовой команды целевые ЗЦ</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Мар -->
+              <div class="bar bar-sub" style="grid-column: 1 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="3">
+          <td class="code">3.2</td>
+          <td class="subtask-label">Рассчитать оптимальные ЗЦ и установить их в рекламных кабинетах</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Мар -->
+              <div class="bar bar-sub" style="grid-column: 2 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="3">
+          <td class="code">3.3</td>
+          <td class="subtask-label">Ozon PI = 1,0 → +17,5% буст в поиске</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Мар -->
+              <div class="bar bar-sub" style="grid-column: 2 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="3">
+          <td class="code">3.4</td>
+          <td class="subtask-label">Подключиться к бустинг-акциям (SH) и включить максимальный бустинг после обновления ИУ</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Мар–Апр -->
+              <div class="bar bar-sub" style="grid-column: 3 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="3">
+          <td class="code">3.5</td>
+          <td class="subtask-label">Интегрировать репрайсер Яндекс Маркета</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Мар–Май -->
+              <div class="bar bar-sub" style="grid-column: 3 / 6;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="3">
+          <td class="code">3.6</td>
+          <td class="subtask-label">Добавить категорию Fashion в репрайсер</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Мар–Май -->
+              <div class="bar bar-sub" style="grid-column: 3 / 6;"></div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 4. Увеличение конверсии за счет улучшения CTR -->
+        <tr class="section-row" id="task-4" data-section="4">
+          <td class="code">4.</td>
+          <td class="task-label">Увеличение конверсии за счет улучшения CTR</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Сен -->
+              <div class="bar bar-main" style="grid-column: 1 / 10;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="4">
+          <td class="code">4.1</td>
+          <td class="subtask-label">Улучшить Delivery promise</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Сен -->
+              <div class="bar bar-sub" style="grid-column: 1 / 10;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="4">
+          <td class="code">4.2</td>
+          <td class="subtask-label">Работа с отзывами (AI оптимизация)</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Сен -->
+              <div class="bar bar-sub" style="grid-column: 2 / 10;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="4">
+          <td class="code">4.3</td>
+          <td class="subtask-label">Поддержание качественного контента (визуал, описание, УТП)</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Сен -->
+              <div class="bar bar-sub" style="grid-column: 2 / 10;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="4">
+          <td class="code">4.4</td>
+          <td class="subtask-label">Улучшение качества продукта</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Мар–Сен -->
+              <div class="bar bar-sub" style="grid-column: 3 / 10;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="4">
+          <td class="code">4.5</td>
+          <td class="subtask-label">Создание чат-бота для планирования поставок совместно с командой репленда</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Май–Июль -->
+              <div class="bar bar-sub" style="grid-column: 5 / 8;"></div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 5. Переход на SKU-управление для максимизации трафика -->
+        <tr class="section-row" id="task-5" data-section="5">
+          <td class="code">5.</td>
+          <td class="task-label">Переход на SKU-управление для максимизации трафика</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Сен -->
+              <div class="bar bar-main" style="grid-column: 1 / 10;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="5">
+          <td class="code">5.1</td>
+          <td class="subtask-label">Создать дашборд для управления рекламой на маркетплейсах</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Мар (приблизительно до середины марта) -->
+              <div class="bar bar-sub" style="grid-column: 1 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="5">
+          <td class="code">5.2</td>
+          <td class="subtask-label">Оптимизировать кампании при отклонении от бенчмарк-конверсии</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Янв–Сен -->
+              <div class="bar bar-sub" style="grid-column: 1 / 10;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="5">
+          <td class="code">5.3</td>
+          <td class="subtask-label">Нарастить трафик за счет CPC-инструментов</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Апр -->
+              <div class="bar bar-sub" style="grid-column: 2 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="5">
+          <td class="code">5.4</td>
+          <td class="subtask-label">Максимизировать CPC-инструменты на Ozon после выравнивания PI (с отключением CPO)</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Мар–Апр -->
+              <div class="bar bar-sub" style="grid-column: 3 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 6. Увеличение трафика за счет инструментов внешнего маркетинга -->
+        <tr class="section-row" id="task-6" data-section="6">
+          <td class="code">6.</td>
+          <td class="task-label">Увеличение трафика за счет инструментов внешнего маркетинга</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Апр -->
+              <div class="bar bar-main" style="grid-column: 2 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="6">
+          <td class="code">6.1</td>
+          <td class="subtask-label">Запустить товары-герои под 14 февраля и гендерные категории</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Мар -->
+              <div class="bar bar-sub" style="grid-column: 2 / 4;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="6">
+          <td class="code">6.2</td>
+          <td class="subtask-label">Увеличить трафик в Shop-in-Shop (SIS)</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Апр -->
+              <div class="bar bar-sub" style="grid-column: 2 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="6">
+          <td class="code">6.3</td>
+          <td class="subtask-label">Сформировать CRM-календарь</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Апр -->
+              <div class="bar bar-sub" style="grid-column: 2 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="6">
+          <td class="code">6.4</td>
+          <td class="subtask-label">Протестировать баннерные кампании внутри SIS</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Апр -->
+              <div class="bar bar-sub" style="grid-column: 2 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr data-parent="6">
+          <td class="code">6.5</td>
+          <td class="subtask-label">Протестировать VK performance, усилить external performance и оценить вклад внешних каналов в продажи</td>
+          <td colspan="9">
+            <div class="timeline">
+              <!-- Фев–Апр -->
+              <div class="bar bar-sub" style="grid-column: 2 / 5;"></div>
+            </div>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // разворачивание/сворачивание подзадач по клику
+    document.querySelectorAll('tr.section-row').forEach(function (row) {
+      row.addEventListener('click', function () {
+        var section = row.getAttribute('data-section');
+        var expanded = row.classList.toggle('expanded');
+
+        document.querySelectorAll('tr[data-parent="' + section + '"]').forEach(function (subRow) {
+          subRow.style.display = expanded ? 'table-row' : 'none';
+        });
+      });
+    });
+  </script>
+</body>
+</html>
